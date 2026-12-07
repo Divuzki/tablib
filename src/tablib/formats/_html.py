@@ -75,7 +75,7 @@ class TablibHTMLParser(HTMLParser):
         self.dset = dataset
         self.table_id = table_id
         self.table_found = False
-        self.table_open = False
+        self.table_depth = 0
         self.thead_open = False
         self.cell_open = False
         self.headers = []
@@ -87,19 +87,24 @@ class TablibHTMLParser(HTMLParser):
             tag == 'table' and not self.table_found and
             (not self.table_id or dict(attrs).get('id') == self.table_id)
         ):
-            self.table_open = True
+            self.table_depth = 1
             self.table_found = True
-        elif self.table_open:
+        elif tag == 'table' and self.table_depth:
+            self.table_depth += 1
+        elif self.table_depth == 1:
             if tag == 'thead':
                 self.thead_open = True
             elif tag in ['td', 'th']:
                 self.cell_open = True
 
     def handle_endtag(self, tag):
-        if not self.table_open:
+        if not self.table_depth:
             return
         if tag == 'table':
-            self.table_open = False
+            self.table_depth -= 1
+        elif self.table_depth > 1:
+            # Keep nested text in the enclosing cell, ignoring inner row and cell boundaries.
+            return
         elif tag == 'thead':
             self.thead_open = False
             self.dset.headers = self.headers

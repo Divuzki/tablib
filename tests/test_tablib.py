@@ -841,6 +841,20 @@ class HTMLTests(BaseTestCase):
             ('George', 'Washington', '67'),
         ], data[:])
 
+    def test_html_import_nested_table(self):
+        html = (
+            '<table><thead><tr><th>Name</th><th>Details</th></tr></thead>'
+            '<tr><td>A</td><td>before <table id="inner">'
+            '<tr><td>one</td></tr><tr><td>two</td></tr>'
+            '</table> after</td></tr><tr><td>B</td><td>end</td></tr></table>'
+        )
+        outer = tablib.import_set(html, format='html')
+        self.assertEqual(outer.headers, ['Name', 'Details'])
+        self.assertEqual(outer[:], [('A', 'before onetwo after'), ('B', 'end')])
+
+        inner = tablib.import_set(html, format='html', table_id='inner')
+        self.assertEqual(inner[:], [('one',), ('two',)])
+
     def test_html_import_no_table(self):
         html = "<html><body></body></html>"
 
